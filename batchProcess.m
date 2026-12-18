@@ -1,49 +1,44 @@
- function batchProcess(sourceDir)
+function batchProcess(sourceDir, config)
+%BATCHPROCESS Analyse every *.tif_analysis directory below sourceDir.
+%
+%   batchProcess            prompts for the directory
+%   batchProcess(sourceDir)
+%   batchProcess(sourceDir, config)
+%
+%   Runs processFile in parallel (if Parallel Computing Toolbox is
+%   available) on every directory whose name contains ".tif_analysis",
+%   searched recursively. config is a struct of analysis parameters; fields
+%   not given take their values from defaultConfig (see
+%   MATLAB_scripts/defaultConfig.m for every parameter). Most users should
+%   run runAnalysis instead, which sets the key parameters and also
+%   aggregates the results.
 
-%% Batch script for processing a directory of output.
-% Frame rate, in Hz.
-frameRate = 200;
-% Spatial scale, in um per pixel.
-spatialScale = 0.065;
-% The threshold below which we reject frames, based on what proportion of the
-% overall flagellum length is traced from the frame. 0.9 will reject frames
-% where less than 90% of the flagellum has been traced. NOTE: we'll truncate
-% all of the captured flagella at this proportion!
-thresholdForFrameRejection = 0.9;
-% The number of interpolated sample points along the analysed flagellum.
-numArclengthSamples = 200;
+    addpath(fullfile(fileparts(mfilename('fullpath')), 'MATLAB_scripts'));
 
-
-oldpath = addpath(['.',filesep,'MATLAB_scripts']);
-
-if nargin < 1
-    % Request the input directory to scour for folders ending in .tif_analysis.
-    sourceDir = uigetdir('.','Select the directory containing the .tif_analysis directories');
-end
-
-if sourceDir == 0
-    disp('No directory provided. Aborting.')
-    return
-else
-    disp(['Source directory: ',sourceDir])
-end
-
-% This will get all the directories ending in *.tif_analysis in dataForMATLAB, recursively.
-[parentFolders, folders] = traverseDirs(sourceDir, '*.tif_analysis*');
-
-% Set the filename of the coordinates files in every subfolder. MUST BE AN
-% EXACT MATCH.
-filename = 'rawcoordinates.txt';
-tic
-parfor i = 1 : length(folders)
-    disp([num2str(i), ' / ',num2str(length(folders)),'. ',folders{i},'.'])
-    try
-        processFile([parentFolders{i}, filesep, folders{i}], filename, frameRate, spatialScale, thresholdForFrameRejection, numArclengthSamples)
-    catch exception
-        disp('Error. Analysis aborted.')
-        disp(exception)
+    if nargin < 2
+        config = struct();   % Use defaultConfig for everything.
     end
-end
-toc
 
+    if nargin < 1 || isempty(sourceDir)
+        sourceDir = uigetdir('.', 'Select the directory containing the .tif_analysis directories');
+    end
+    if isequal(sourceDir, 0)
+        disp('No directory provided. Aborting.')
+        return
+    end
+    disp(['Source directory: ', sourceDir])
+
+    [parentFolders, folders] = traverseDirs(sourceDir, '*.tif_analysis*');
+
+    tic
+    parfor i = 1 : numel(folders)
+        directory = fullfile(parentFolders{i}, folders{i});
+        fprintf('%d / %d. %s.\n', i, numel(folders), folders{i});
+        try
+            processFile(directory, config);
+        catch exception
+            fprintf(2, 'Error in %s. Analysis aborted:\n%s\n', directory, getReport(exception));
+        end
+    end
+    toc
 end

@@ -1,5 +1,5 @@
 function makeScatterPlot(directory)
-    addpath(['.',filesep,'MATLAB_scripts']);
+    addpath(fullfile(fileparts(mfilename('fullpath')), 'MATLAB_scripts'));
     if nargin < 1
         directory = uigetdir('.','Select the directory to plot from');
     end
@@ -12,9 +12,9 @@ function makeScatterPlot(directory)
         data = aggregateData(directory);
     end
 
-    % Plot aggregated data. The field names should EXACTLY match the variable names in 'processFile.m'.
+    % Plot aggregated data. The field names should EXACTLY match the variable names in outputRegistry.m.
     figure
-    x = data.periodAutoCorr;
+    x = data.periodAutocorr;
     y = data.periodFourier;
     scatter(x, y, 'Marker', 'o', 'MarkerFaceColor', 'none', 'MarkerEdgeColor', 'black', 'SizeData', 100)
     xlabel('Period from autocorrelation (s)')
@@ -36,5 +36,5 @@ function makeScatterPlot(directory)
     xlim(xlims)
     ylim(ylims)
 
-    exportgraphics(gcf,'lastScatter.png')
+    exportgraphics(gcf, fullfile(directory, 'lastScatter.png'))
 end
